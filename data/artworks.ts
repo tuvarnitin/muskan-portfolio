@@ -37,7 +37,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a1",
 		title: "Placeholder Portrait I",
-		image: "/artworks/placeholder-1.svg",
+		image: "/artworks/placeholder-1.webp",
 		category: "Realistic Portraits",
 		medium: "Graphite on paper",
 		description: "Replace with a real portrait scan and description.",
@@ -48,7 +48,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a2",
 		title: "Placeholder Study II",
-		image: "/artworks/placeholder-2.svg",
+		image: "/artworks/placeholder-2.webp",
 		category: "Graphite Sketches",
 		medium: "Graphite pencil",
 		description: "Replace with a real graphite sketch.",
@@ -59,7 +59,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a3",
 		title: "Placeholder Charcoal III",
-		image: "/artworks/placeholder-3.svg",
+		image: "/artworks/placeholder-3.webp",
 		category: "Charcoal Drawings",
 		medium: "Charcoal on paper",
 		description: "Replace with a real charcoal drawing.",
@@ -70,7 +70,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a4",
 		title: "Placeholder Figure IV",
-		image: "/artworks/placeholder-4.svg",
+		image: "/artworks/placeholder-4.webp",
 		category: "Figure Studies",
 		medium: "Graphite & charcoal",
 		description: "Replace with a real figure study.",
@@ -81,7 +81,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a5",
 		title: "Placeholder Portrait V",
-		image: "/artworks/placeholder-5.svg",
+		image: "/artworks/placeholder-5.webp",
 		category: "Realistic Portraits",
 		medium: "Graphite on paper",
 		description: "Replace with a real portrait scan.",
@@ -92,7 +92,7 @@ export const artworks: Artwork[] = [
 	{
 		id: "a6",
 		title: "Placeholder Experiment VI",
-		image: "/artworks/placeholder-6.svg",
+		image: "/artworks/placeholder-6.webp",
 		category: "Experimental Art",
 		medium: "Mixed dry media",
 		description: "Replace with a real experimental piece.",
