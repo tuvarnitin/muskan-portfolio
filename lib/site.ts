@@ -42,11 +42,12 @@ export const site = {
 } as const;
 
 export const navItems = [
-  { id: "home", label: "Home" },
-  { id: "about", label: "About" },
-  { id: "sketchbook", label: "Sketchbook" },
-  { id: "process", label: "Process" },
-  { id: "playground", label: "Playground" },
-  { id: "contact", label: "Contact" },
+	{ id: "home", label: "Home" },
+	{ id: "about", label: "About" },
+	{ id: "sketchbook", label: "Sketchbook" },
+	{ id: "process", label: "Process" },
+	{ id: "playground", label: "Playground" },
+	{ id: "autographs", label: "Autographs" },
+	{ id: "contact", label: "Contact" },
 ] as const;
 export type SectionId = (typeof navItems)[number]["id"];

@@ -14,8 +14,16 @@
   --font-hand: "Caveat", "Bradley Hand", "Segoe Script", cursive;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
 
 body {
   margin: 0;
@@ -31,31 +39,103 @@ body {
   background-color: var(--color-paper);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .2 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.35), transparent 55%),
-    radial-gradient(ellipse at 85% 90%, rgba(161,138,108,.14), transparent 60%);
+    radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, .35), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(161, 138, 108, .14), transparent 60%);
 }
+
 .paper-sheet {
   background-color: var(--color-light);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .2 0 0 0 0 .16 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  box-shadow: 0 1px 1px rgba(25,24,21,.08), 0 8px 18px -6px rgba(25,24,21,.22), 0 22px 40px -18px rgba(25,24,21,.25);
+  box-shadow: 0 1px 1px rgba(25, 24, 21, .08), 0 8px 18px -6px rgba(25, 24, 21, .22), 0 22px 40px -18px rgba(25, 24, 21, .25);
   clip-path: polygon(0.5% 0.8%, 18% 0, 47% 0.6%, 76% 0, 99.4% 0.7%, 100% 38%, 99.3% 71%, 100% 99.2%, 72% 100%, 41% 99.3%, 12% 100%, 0 99%, 0.6% 62%, 0 30%);
 }
-.hand { font-family: var(--font-hand); }
 
-:focus-visible { outline: 2px solid var(--color-charcoal); outline-offset: 3px; border-radius: 2px; }
+.hand {
+  font-family: var(--font-hand);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-charcoal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 
 /* Hand-drawn underline on hover */
-.link-underline { position: relative; }
-.link-underline::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 6px;
-  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C20 1 38 7 58 3 S88 5 99 2' fill='none' stroke='%2338352f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
-  clip-path: inset(0 100% 0 0); transition: clip-path .45s ease;
+.link-underline {
+  position: relative;
 }
-.link-underline:hover::after, .link-underline:focus-visible::after, .link-underline[aria-current="true"]::after { clip-path: inset(0 0 0 0); }
 
-.draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
-@media (prefers-reduced-motion: reduce) { .draw { stroke-dashoffset: 0; } }
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 6px;
+  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C20 1 38 7 58 3 S88 5 99 2' fill='none' stroke='%2338352f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path .45s ease;
+}
 
-@keyframes sway { 0%,100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
-.sway { animation: sway 9s ease-in-out infinite; transform-origin: 50% 90%; }
-@media (prefers-reduced-motion: reduce) { .sway { animation: none; } }
+.link-underline:hover::after,
+.link-underline:focus-visible::after,
+.link-underline[aria-current="true"]::after {
+  clip-path: inset(0 0 0 0);
+}
+
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sway {
+
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+.sway {
+  animation: sway 9s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway {
+    animation: none;
+  }
+}
+
+/* newly loaded autograph cards settle onto the wall */
+.autograph-in {
+  animation: autograph-in .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes autograph-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .autograph-in {
+    animation: none;
+  }
+}
