@@ -148,10 +148,10 @@ export function Playground() {
 					id="play-title"
 					className="font-serif text-4xl text-charcoal md:text-5xl"
 				>
-					Your Turn to Make a Mark.
+					Sign the sketchbook.
 				</h2>
 				<p className="hand mt-2 text-2xl text-pencil">
-					Sign the sketchbook. Your autograph joins the wall below.
+				Your Turn to Make a Mark. Your autograph joins the wall below.
 				</p>
 				<p className="mt-3 max-w-2xl text-graphite">
 					Draw your signature with a mouse, finger or stylus, add your name if
