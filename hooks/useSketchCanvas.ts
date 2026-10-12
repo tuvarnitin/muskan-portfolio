@@ -190,7 +190,11 @@ export function useSketchCanvas(brush: BrushSettings): SketchApi {
 				commit();
 			}
 			const canvas = e.currentTarget;
-			canvas.setPointerCapture(e.pointerId);
+			try {
+				canvas.setPointerCapture(e.pointerId);
+			} catch {
+				// Some browsers / devices throw if capture is not supported or already released
+			}
 			activePointer.current = e.pointerId;
 			const b = brushRef.current;
 			const pt = toLogical(e);
@@ -237,14 +241,33 @@ export function useSketchCanvas(brush: BrushSettings): SketchApi {
 	const onPointerUp = useCallback(
 		(e: ReactPointerEvent<HTMLCanvasElement>) => {
 			if (activePointer.current !== e.pointerId) return;
-			if (e.currentTarget.hasPointerCapture(e.pointerId))
-				e.currentTarget.releasePointerCapture(e.pointerId);
+			try {
+				if (e.currentTarget.hasPointerCapture(e.pointerId))
+					e.currentTarget.releasePointerCapture(e.pointerId);
+			} catch {
+				// Ignore release errors
+			}
 			commit();
 		},
 		[commit],
 	);
 
 	const onPointerCancel = onPointerUp;
+
+	// Listen to window pointerup so releasing pointer outside the canvas boundaries still commits the stroke
+	useEffect(() => {
+		const handleGlobalPointerUp = (e: PointerEvent) => {
+			if (activePointer.current !== null && e.pointerId === activePointer.current) {
+				commit();
+			}
+		};
+		window.addEventListener("pointerup", handleGlobalPointerUp);
+		window.addEventListener("pointercancel", handleGlobalPointerUp);
+		return () => {
+			window.removeEventListener("pointerup", handleGlobalPointerUp);
+			window.removeEventListener("pointercancel", handleGlobalPointerUp);
+		};
+	}, [commit]);
 
 	const onPointerLeave = useCallback(() => {
 		if (indicatorRef.current) indicatorRef.current.style.opacity = "0";
@@ -275,6 +298,9 @@ export function useSketchCanvas(brush: BrushSettings): SketchApi {
 	}, [redraw, sync]);
 
 	const getPngBlob = useCallback(async (scale = 2): Promise<Blob | null> => {
+		if (current.current) {
+			commit();
+		}
 		const W = Math.round(LOGICAL_W * scale);
 		const H = Math.round(LOGICAL_H * scale);
 		// Strokes go on a transparent layer first so the eraser can't punch holes in the paper colour.
@@ -293,7 +319,7 @@ export function useSketchCanvas(brush: BrushSettings): SketchApi {
 		octx.fillRect(0, 0, W, H);
 		octx.drawImage(layer, 0, 0);
 		return new Promise<Blob | null>((res) => out.toBlob(res, "image/png"));
-	}, []);
+	}, [commit]);
 
 	const exportPng = useCallback(async () => {
 		const blob = await getPngBlob(2);
@@ -364,7 +390,7 @@ export function useSketchCanvas(brush: BrushSettings): SketchApi {
 		},
 		canUndo: counts.undo > 0,
 		canRedo: counts.redo > 0,
-		isEmpty: counts.undo === 0,
+		isEmpty: counts.undo === 0 && !current.current,
 		undo,
 		redo,
 		clear,

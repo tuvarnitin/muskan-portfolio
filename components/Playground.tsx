@@ -425,8 +425,11 @@ export function Playground() {
 						name="website"
 						tabIndex={-1}
 						autoComplete="off"
-						aria-hidden
-						className="absolute -left-[9999px] h-0 w-0 opacity-0"
+						aria-hidden="true"
+						data-1p-ignore="true"
+						data-lpignore="true"
+						data-form-type="other"
+						className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
 						defaultValue=""
 					/>
 					<button

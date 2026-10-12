@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	motion,
 	useMotionValue,
@@ -11,7 +11,8 @@ import {
 import { ensureGsap } from "@/lib/gsap";
 import { site } from "@/lib/site";
 import { useIntroDone } from "@/hooks/useIntroDone";
-import { PortraitSVG } from "./PortraitSVG";
+import { shouldUseLite } from "@/lib/device";
+import { ColorPortrait, PORTRAIT_ALT, PORTRAIT_RATIO } from "./ColorPortrait";
 import { Signature } from "./Signature";
 import { Tools } from "./Tools";
 
@@ -19,6 +20,9 @@ export function Hero() {
 	const root = useRef<HTMLElement>(null);
 	const reduce = useReducedMotion();
 	const introDone = useIntroDone();
+	// Low-power devices get the still portrait instead of the 12 s animation.
+	const [still, setStill] = useState(false);
+	useEffect(() => setStill(shouldUseLite()), []);
 
 	// Parallax: pointer position -> spring -> transforms (Framer owns these transforms only)
 	const mx = useMotionValue(0);
@@ -52,31 +56,13 @@ export function Hero() {
 		const ctx = gsap.context(() => {
 			const q = gsap.utils.selector(el);
 			const d = (s: string) => q(`${s} .draw`);
-			gsap.set(q(".portrait .draw, .hero-arrow .draw"), {
-				strokeDashoffset: 1,
-			});
+			// The portrait animates itself (CSS inside the SVG) as soon as it mounts, i.e.
+			// right after the intro. GSAP only handles the copy, signature and arrow.
+			gsap.set(q(".hero-arrow .draw"), { strokeDashoffset: 1 });
 			gsap.set(q(".sig-reveal"), { strokeDashoffset: 1 });
 			gsap.set(q(".hero-copy > *"), { opacity: 0, y: 14 });
 			gsap
 				.timeline({ defaults: { ease: "power1.inOut" } })
-				.to(d(".layer-construction"), {
-					strokeDashoffset: 0,
-					duration: 0.8,
-					stagger: 0.08,
-				})
-				.to(
-					d(".layer-outline"),
-					{ strokeDashoffset: 0, duration: 1.1, stagger: 0.12 },
-					"-=0.3",
-				)
-				.to(
-					d(".layer-details"),
-					{ strokeDashoffset: 0, duration: 0.7, stagger: 0.06 },
-					"-=0.3",
-				)
-				.to(d(".layer-shade1"), { strokeDashoffset: 0, duration: 0.8 }, "-=0.2")
-				.to(d(".layer-shade2"), { strokeDashoffset: 0, duration: 0.8 }, "-=0.5")
-				.to(d(".layer-shade3"), { strokeDashoffset: 0, duration: 0.8 }, "-=0.5")
 				.to(
 					q(".hero-copy > *"),
 					{
@@ -129,15 +115,32 @@ export function Hero() {
 				<div className="relative order-1 mx-auto w-full max-w-md md:order-2">
 					<motion.div
 						style={reduce ? undefined : { x: portraitX, y: portraitY }}
-						className="portrait paper-sheet relative p-6"
+						className="portrait paper-sheet relative p-4 sm:p-5"
 					>
-						<PortraitSVG
-							className="mx-auto h-auto w-full text-graphite"
-							title="Placeholder pencil portrait — replace with Muskan's artwork"
-						/>
-						<span className="hand absolute -bottom-3 left-6 rotate-[-3deg] text-lg text-pencil">
-							placeholder portrait ↑ swap me
-						</span>
+						{/* Space is reserved up front; the <img> mounts after the intro so its
+						    self-drawing animation starts when the page is actually visible. */}
+						<div
+							className="relative mx-auto max-w-full"
+							style={{
+								aspectRatio: PORTRAIT_RATIO,
+								height: "min(70svh, 680px)",
+							}}
+						>
+							{introDone && (
+								<ColorPortrait
+									mode={still ? "still" : "hero"}
+									className="absolute inset-0 h-full w-full object-contain"
+								/>
+							)}
+							<noscript>
+								{/* eslint-disable-next-line @next/next/no-img-element */}
+								<img
+									src="/portrait/portrait-color-final.webp"
+									alt={PORTRAIT_ALT}
+									className="absolute inset-0 h-full w-full object-contain"
+								/>
+							</noscript>
+						</div>
 					</motion.div>
 					<motion.div
 						style={reduce ? undefined : { x: toolsX, y: toolsY }}

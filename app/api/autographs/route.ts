@@ -95,9 +95,9 @@ export async function POST(req: Request) {
     w = info.width ?? FULL_WIDTH;
     h = info.height ?? Math.round(FULL_WIDTH / 1.6);
 
-    // Reject a blank sheet: almost no variation across the image means nothing was drawn.
+    // Reject a completely blank sheet (truly blank has 0 variation; fine pencil strokes have small stdev ~0.4-5.0).
     const { channels } = await sharp(full).stats();
-    if (channels.slice(0, 3).every((c) => c.stdev < 2)) return err(422, "blank", "That sheet looks blank. Please sign it first.");
+    if (channels.slice(0, 3).every((c) => c.min === c.max || c.stdev < 0.25)) return err(422, "blank", "That sheet looks blank. Please sign it first.");
 
     thumb = await sharp(full).resize({ width: THUMB_WIDTH }).webp({ quality: 78, effort: 5 }).toBuffer();
   } catch {
