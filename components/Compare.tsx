@@ -2,10 +2,40 @@
 
 import { useCallback, useRef, useState } from "react";
 import data from "@/lib/process-stages.json";
-import { StageImage } from "./ProcessReveal";
 
 const DEFAULT = 50;
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+export function StageImage({
+  src,
+  className = "",
+  eager = false,
+  alt = "",
+}: {
+  src:string;
+  className?: string;
+  eager?: boolean;
+  alt?: string;
+}) {
+  return (
+    <picture className={className}>
+      <source
+        type="image/avif"
+        srcSet={`${src}.avif`}
+      />
+      <img
+        src={`${src}.webp`}
+        alt={alt}
+        // width={data.w}
+        // height={data.h}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        className="block h-full w-full object-cover"
+      />
+    </picture>
+  );
+}
 
 export function Compare() {
   const [pos, setPos] = useState(DEFAULT);
@@ -55,12 +85,12 @@ export function Compare() {
           onPointerCancel={() => (dragging.current = false)}
         >
           {/* both layers are the same size, so every line sits exactly on top of its twin */}
-          <div className="absolute inset-3">
+          <div className="absolute inset-3 overflow-hidden">
             {/* finished artwork (base layer): stage 5 */}
-            <StageImage index={4} alt="Finished pencil portrait" className="absolute inset-0 block" />
+            <StageImage src={"/before.jpg"} alt="Finished pencil portrait" className="absolute inset-0 block" />
             {/* rough sketch (top layer, masked): stage 1 */}
             <div className="absolute inset-0" style={{ WebkitMaskImage: edge, maskImage: edge }}>
-              <StageImage index={0} alt="Rough construction sketch of the same portrait" className="absolute inset-0 block" />
+              <StageImage src={"/after.webp"} alt="Rough construction sketch of the same portrait" className="absolute inset-0 block" />
             </div>
           </div>
 

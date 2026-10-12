@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ensureGsap } from "@/lib/gsap";
 import { site } from "@/lib/site";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
 import { PortraitSVG } from "./PortraitSVG";
+import { ColorPortrait } from "./ColorPortrait";
+import { useIntroDone } from "@/hooks/useIntroDone";
+import { shouldUseLite } from "@/lib/device";
 
 export function About() {
   const reduce = useReducedMotion();
   const portraitRef = useRef<HTMLDivElement>(null);
   const notesRef = useDrawOnView<HTMLDivElement>({ stagger: 0.2 });
+  const introDone = useIntroDone()
+    const [still, setStill] = useState(false);
+    useEffect(() => setStill(shouldUseLite()), []);
 
   // Portrait reveals through a growing circular mask (transform-free clip-path via GSAP)
   useEffect(() => {
@@ -22,8 +28,8 @@ export function About() {
         el,
         { clipPath: "circle(0% at 50% 45%)" },
         {
-          clipPath: "circle(75% at 50% 45%)",
-          duration: 1.4,
+          clipPath: "circle(160% at 50% 45%)",
+          duration: 2.4,
           ease: "power2.out",
           scrollTrigger: { trigger: el, start: "top 80%", once: true },
         },
@@ -44,10 +50,12 @@ export function About() {
       >
         <div className="relative">
           <div ref={portraitRef}>
-            <PortraitSVG
-              className="mx-auto h-auto w-full max-w-sm text-graphite"
-              title="Placeholder self-portrait sketch — replace with Muskan's own"
-            />
+           {introDone && (
+								<ColorPortrait
+									mode={still ? "still" : "hero"}
+									className="absolute inset-0 h-full w-full object-contain"
+								/>
+							)}
           </div>
           <p className="hand mt-2 text-center text-lg text-pencil">self-portrait (placeholder)</p>
         </div>

@@ -37,16 +37,19 @@ export function ColorPortrait({
 	className,
 	alt = PORTRAIT_ALT,
 	eager = false,
+	replayId,
 }: {
 	mode: PortraitMode;
 	className?: string;
 	alt?: string;
 	eager?: boolean;
+	replayId?: number;
 }) {
+	const src = replayId ? `${SRC[mode]}?v=${replayId}` : SRC[mode];
 	return (
 		// eslint-disable-next-line @next/next/no-img-element -- animated SVG: next/image would strip the animation
 		<img
-			src={SRC[mode]}
+			src={src}
 			alt={alt}
 			width={884}
 			height={1536}

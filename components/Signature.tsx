@@ -9,10 +9,12 @@ export function Signature({
 	text = "Muskan",
 	className,
 	fontSize = 84,
+	initialDrawn = true,
 }: {
 	text?: string;
 	className?: string;
 	fontSize?: number;
+	initialDrawn?: boolean;
 }) {
 	const id = useId().replace(/:/g, "");
 	const width = Math.round(text.length * fontSize * 0.5 + 30);
@@ -43,7 +45,8 @@ export function Signature({
 						strokeWidth={fontSize * 0.95}
 						strokeLinecap="round"
 						strokeDasharray={1}
-						strokeDashoffset={0}
+						strokeDashoffset={initialDrawn ? 0 : 1}
+						style={{ strokeDashoffset: initialDrawn ? 0 : 1 }}
 					/>
 				</mask>
 			</defs>
@@ -58,13 +61,17 @@ export function Signature({
 			</text>
 			{/* flourish underline */}
 			<path
-				className="draw sig-flourish"
+				className={`sig-flourish ${initialDrawn ? "draw" : ""}`}
 				pathLength={1}
 				d={`M10 ${h * 0.86} C ${width * 0.3} ${h * 0.78}, ${width * 0.6} ${h * 0.95}, ${width - 10} ${h * 0.8}`}
 				fill="none"
 				stroke="currentColor"
 				strokeWidth={2}
 				strokeLinecap="round"
+				style={{
+					strokeDasharray: 1,
+					strokeDashoffset: initialDrawn ? 0 : 1,
+				}}
 			/>
 		</svg>
 	);

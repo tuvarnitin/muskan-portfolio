@@ -20,6 +20,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
 		<html lang="en">
 			<head>
+				<link
+					rel="preload"
+					href="/portrait/portrait-color-intro.svg"
+					as="image"
+					type="image/svg+xml"
+					fetchPriority="high"
+				/>
+				<style
+					dangerouslySetInnerHTML={{
+						__html:
+							"@media(prefers-reduced-motion:reduce){.intro-overlay{display:none!important}}",
+					}}
+				/>
 				{/* Some autofill/form extensions stamp buttons with `fdprocessedid` before React hydrates, which
             triggers a harmless hydration warning. Strip it as it appears (first few seconds only). */}
 				<script

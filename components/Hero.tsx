@@ -27,12 +27,12 @@ export function Hero() {
 	// Parallax: pointer position -> spring -> transforms (Framer owns these transforms only)
 	const mx = useMotionValue(0);
 	const my = useMotionValue(0);
-	const sx = useSpring(mx, { stiffness: 60, damping: 18 });
-	const sy = useSpring(my, { stiffness: 60, damping: 18 });
-	const portraitX = useTransform(sx, (v) => v * -10);
-	const portraitY = useTransform(sy, (v) => v * -8);
-	const toolsX = useTransform(sx, (v) => v * 18);
-	const toolsY = useTransform(sy, (v) => v * 12);
+	const sx = useSpring(mx, { stiffness: 200, damping: 8 });
+	const sy = useSpring(my, { stiffness: 200, damping: 8 });
+	const portraitX = useTransform(sx, (v) => v * 10);
+	const portraitY = useTransform(sy, (v) => v * 8);
+	const toolsX = useTransform(sx, (v) => v * -18);
+	const toolsY = useTransform(sy, (v) => v * -12);
 
 	useEffect(() => {
 		if (reduce) return;
@@ -125,13 +125,8 @@ export function Hero() {
 								aspectRatio: PORTRAIT_RATIO,
 								height: "min(70svh, 680px)",
 							}}
-						>
-							{introDone && (
-								<ColorPortrait
-									mode={still ? "still" : "hero"}
-									className="absolute inset-0 h-full w-full object-contain"
-								/>
-							)}
+						>	
+							<img src="/artworks/Radha-ji.jpg" alt="Radha-ji" className="absolute inset-0 h-full w-full object-cover" />
 							<noscript>
 								{/* eslint-disable-next-line @next/next/no-img-element */}
 								<img
