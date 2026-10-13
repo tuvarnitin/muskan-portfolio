@@ -73,8 +73,8 @@ export function Compare() {
 
         <div
           ref={boxRef}
-          className="paper-sheet relative mx-auto mt-10 w-full max-w-[21rem] touch-none select-none overflow-hidden p-3"
-          style={{ aspectRatio: `${data.w + 24} / ${data.h + 24}` }}
+          className="paper-sheet relative mx-auto mt-10 w-full max-w-[21rem] sm:max-w-sm touch-none select-none overflow-hidden p-3"
+          style={{ aspectRatio: "736 / 1313" }}
           onPointerDown={(e) => {
             dragging.current = true;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -86,11 +86,11 @@ export function Compare() {
         >
           {/* both layers are the same size, so every line sits exactly on top of its twin */}
           <div className="absolute inset-3 overflow-hidden">
-            {/* finished artwork (base layer): stage 5 */}
-            <StageImage src={"/before.jpg"} alt="Finished pencil portrait" className="absolute inset-0 block" />
-            {/* rough sketch (top layer, masked): stage 1 */}
+            {/* finished artwork (base layer, visible on right) */}
+            <StageImage src="/after" alt="Finished pencil portrait" className="absolute inset-0 block" />
+            {/* rough sketch (top layer, masked on left) */}
             <div className="absolute inset-0" style={{ WebkitMaskImage: edge, maskImage: edge }}>
-              <StageImage src={"/after.webp"} alt="Rough construction sketch of the same portrait" className="absolute inset-0 block" />
+              <StageImage src="/before" alt="Rough construction sketch of the same portrait" className="absolute inset-0 block" />
             </div>
           </div>
 

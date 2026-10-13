@@ -2,7 +2,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { put, list as blobList, del as blobDel } from "@vercel/blob";
+import { connectMongoose, AutographModel, type IAutograph } from "./mongoose";
 import type { AutographItem } from "./autographs";
 
 export interface StoredMeta extends AutographItem {
@@ -21,12 +21,60 @@ export function newId(): string {
 	);
 }
 
-/** Check if Vercel Blob storage is enabled via BLOB_READ_WRITE_TOKEN. */
-export const isBlobEnabled = (): boolean =>
-	Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+let seededMongoose = false;
 
-const blobMetaCache = new Map<string, StoredMeta>();
-const blobUrlCache = new Map<string, string>();
+async function getAutographModel() {
+	await connectMongoose();
+	if (!seededMongoose) {
+		seededMongoose = true;
+		try {
+			const count = await AutographModel.countDocuments();
+			if (count === 0) {
+				await seedMongooseFromFiles();
+			}
+		} catch {
+			// Seed error ignored
+		}
+	}
+	return AutographModel;
+}
+
+async function seedMongooseFromFiles(): Promise<void> {
+	try {
+		const seedSource = path.join(process.cwd(), ".data", "autographs");
+		const names = await fs.readdir(seedSource).catch(() => []);
+		const jsonFiles = names.filter((n) => n.endsWith(".json"));
+		for (const jsonFile of jsonFiles) {
+			const id = jsonFile.slice(0, -5);
+			if (!isValidId(id)) continue;
+			try {
+				const metaRaw = await fs.readFile(
+					path.join(seedSource, jsonFile),
+					"utf8",
+				);
+				const meta = JSON.parse(metaRaw) as StoredMeta;
+				const png = await fs.readFile(path.join(seedSource, `${id}.png`));
+				const thumb = await fs.readFile(path.join(seedSource, `${id}.webp`));
+				await AutographModel.updateOne(
+					{ id },
+					{
+						$setOnInsert: {
+							id,
+							name: meta.name,
+							createdAt: meta.createdAt,
+							w: meta.w,
+							h: meta.h,
+							status: meta.status,
+							png,
+							thumb,
+						},
+					},
+					{ upsert: true },
+				);
+			} catch {}
+		}
+	} catch {}
+}
 
 let resolvedStorageDir: string | null = null;
 let seeded = false;
@@ -63,9 +111,7 @@ async function ensureSeedData(targetDir: string): Promise<void> {
 			const dst = path.join(targetDir, name);
 			await fs.copyFile(src, dst).catch(() => {});
 		}
-	} catch {
-		// Ignore if seed folder cannot be read
-	}
+	} catch {}
 }
 
 export const maxItems = (): number => {
@@ -89,7 +135,7 @@ export function isAdmin(req: Request): boolean {
 	return want.length === have.length && timingSafeEqual(want, have);
 }
 
-async function ids(): Promise<string[]> {
+async function fsIds(): Promise<string[]> {
 	try {
 		const dir = storageDir();
 		if (dir.startsWith("/tmp")) {
@@ -102,7 +148,7 @@ async function ids(): Promise<string[]> {
 			.map((n) => n.slice(0, -5))
 			.filter(isValidId)
 			.sort()
-			.reverse(); // newest first
+			.reverse();
 	} catch (e) {
 		if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
 		throw e;
@@ -110,43 +156,35 @@ async function ids(): Promise<string[]> {
 }
 
 export async function count(): Promise<number> {
-	if (isBlobEnabled()) {
-		try {
-			const { blobs } = await blobList({ prefix: "autographs/" });
-			return blobs.filter((b) => b.pathname.endsWith(".json")).length;
-		} catch {
-			// fallback to filesystem
-		}
+	try {
+		const Model = await getAutographModel();
+		return await Model.countDocuments();
+	} catch {
+		return (await fsIds()).length;
 	}
-	return (await ids()).length;
 }
 
 export async function getMeta(id: string): Promise<StoredMeta | null> {
 	if (!isValidId(id)) return null;
-	if (isBlobEnabled()) {
-		if (blobMetaCache.has(id)) return blobMetaCache.get(id)!;
-		const pathname = `autographs/${id}.json`;
-		let url = blobUrlCache.get(pathname);
-		if (!url) {
-			try {
-				const { blobs } = await blobList({ prefix: pathname });
-				const found = blobs.find((b) => b.pathname === pathname);
-				if (found) {
-					url = found.url;
-					blobUrlCache.set(pathname, url);
-				}
-			} catch {}
+
+	try {
+		const Model = await getAutographModel();
+		const doc = await Model.findOne(
+			{ id },
+			{ png: 0, thumb: 0, _id: 0 },
+		).lean();
+		if (doc) {
+			return {
+				id: doc.id,
+				name: doc.name,
+				createdAt: doc.createdAt,
+				w: doc.w,
+				h: doc.h,
+				status: doc.status as "approved" | "pending",
+			};
 		}
-		if (url) {
-			try {
-				const res = await fetch(url);
-				if (res.ok) {
-					const m = (await res.json()) as StoredMeta;
-					blobMetaCache.set(id, m);
-					return m;
-				}
-			} catch {}
-		}
+	} catch {
+		// Fallback to filesystem
 	}
 
 	try {
@@ -163,26 +201,21 @@ export async function create(
 	png: Buffer,
 	thumb: Buffer,
 ): Promise<void> {
-	if (isBlobEnabled()) {
-		await Promise.all([
-			put(`autographs/${meta.id}.json`, JSON.stringify(meta), {
-				access: "public",
-				addRandomSuffix: false,
-				contentType: "application/json",
-			}),
-			put(`autographs/${meta.id}.png`, png, {
-				access: "public",
-				addRandomSuffix: false,
-				contentType: "image/png",
-			}),
-			put(`autographs/${meta.id}.webp`, thumb, {
-				access: "public",
-				addRandomSuffix: false,
-				contentType: "image/webp",
-			}),
-		]);
-		blobMetaCache.set(meta.id, meta);
+	try {
+		const Model = await getAutographModel();
+		await Model.create({
+			id: meta.id,
+			name: meta.name,
+			createdAt: meta.createdAt,
+			w: meta.w,
+			h: meta.h,
+			status: meta.status,
+			png,
+			thumb,
+		});
 		return;
+	} catch (err) {
+		console.warn("Mongoose create failed, falling back to filesystem:", err);
 	}
 
 	let dir = storageDir();
@@ -197,7 +230,6 @@ export async function create(
 			throw e;
 		}
 	}
-	// Write into temp names then rename, so readers never see partial files.
 	const tmp = (ext: string) =>
 		file(meta.id, "json").replace(/\.json$/, `.${ext}.tmp`);
 	await fs.writeFile(tmp("png"), png);
@@ -213,52 +245,34 @@ export async function list(opts: {
 	before?: string;
 	limit: number;
 }): Promise<{ items: StoredMeta[]; nextCursor: string | null }> {
-	if (isBlobEnabled()) {
-		try {
-			const { blobs } = await blobList({ prefix: "autographs/" });
-			const jsonBlobs = blobs
-				.filter((b) => b.pathname.endsWith(".json"))
-				.sort((a, b) => b.pathname.localeCompare(a.pathname)); // id sort: newest first
-
-			const idList = jsonBlobs
-				.map((b) => {
-					const id = b.pathname.replace(/^autographs\//, "").replace(/\.json$/, "");
-					blobUrlCache.set(b.pathname, b.url);
-					return { id, url: b.url };
-				})
-				.filter((item) => isValidId(item.id));
-
-			const start = opts.before
-				? idList.findIndex((item) => item.id < opts.before!)
-				: 0;
-			if (start < 0) return { items: [], nextCursor: null };
-
-			const items: StoredMeta[] = [];
-			let lastId: string | null = null;
-			let i = start;
-			for (; i < idList.length && items.length < opts.limit; i++) {
-				const { id, url } = idList[i]!;
-				lastId = id;
-				let m = blobMetaCache.get(id);
-				if (!m) {
-					try {
-						const res = await fetch(url);
-						if (res.ok) {
-							m = (await res.json()) as StoredMeta;
-							blobMetaCache.set(id, m);
-						}
-					} catch {}
-				}
-				if (m && m.status === opts.status) items.push(m);
-			}
-			const nextCursor = i < idList.length && lastId ? lastId : null;
-			return { items, nextCursor };
-		} catch {
-			// Fallback to filesystem
+	try {
+		const Model = await getAutographModel();
+		const filter: Record<string, unknown> = { status: opts.status };
+		if (opts.before) {
+			filter.id = { $lt: opts.before };
 		}
+		const docs = await Model.find(filter, { png: 0, thumb: 0, _id: 0 })
+			.sort({ id: -1 })
+			.limit(opts.limit + 1)
+			.lean();
+
+		const hasMore = docs.length > opts.limit;
+		const items: StoredMeta[] = docs.slice(0, opts.limit).map((d) => ({
+			id: d.id,
+			name: d.name,
+			createdAt: d.createdAt,
+			w: d.w,
+			h: d.h,
+			status: d.status as "approved" | "pending",
+		}));
+		const nextCursor =
+			hasMore && items.length > 0 ? items[items.length - 1]!.id : null;
+		return { items, nextCursor };
+	} catch (err) {
+		console.warn("Mongoose list failed, falling back to filesystem:", err);
 	}
 
-	const all = await ids();
+	const all = await fsIds();
 	const start = opts.before ? all.findIndex((i) => i < opts.before!) : 0;
 	if (start < 0) return { items: [], nextCursor: null };
 	const items: StoredMeta[] = [];
@@ -280,30 +294,34 @@ export async function readImage(
 ): Promise<Buffer | null> {
 	if (!isValidId(id)) return null;
 
-	if (isBlobEnabled()) {
-		const ext = kind === "full" ? "png" : "webp";
-		const pathname = `autographs/${id}.${ext}`;
-		let url = blobUrlCache.get(pathname);
-		if (!url) {
-			try {
-				const { blobs } = await blobList({ prefix: pathname });
-				const found = blobs.find((b) => b.pathname === pathname);
-				if (found) {
-					url = found.url;
-					blobUrlCache.set(pathname, url);
+	try {
+		const Model = await getAutographModel();
+		const doc = (await Model.findOne({ id })
+			.select(kind === "full" ? "png" : "thumb")
+			.lean()) as IAutograph | null;
+		if (doc) {
+			const raw = kind === "full" ? doc.png : doc.thumb;
+			if (raw) {
+				if (Buffer.isBuffer(raw)) return raw;
+				if (
+					typeof raw === "object" &&
+					"buffer" in (raw as unknown as { buffer: ArrayBuffer })
+				) {
+					return Buffer.from(
+						(raw as unknown as { buffer: ArrayBuffer }).buffer,
+					);
 				}
-			} catch {}
+				return Buffer.from(raw as unknown as Uint8Array);
+			}
 		}
-		if (url) {
-			try {
-				const res = await fetch(url);
-				if (res.ok) return Buffer.from(await res.arrayBuffer());
-			} catch {}
-		}
+	} catch {
+		// Fallback to filesystem
 	}
 
 	try {
-		return await fs.readFile(/*turbopackIgnore: true*/ file(id, kind === "full" ? "png" : "webp"));
+		return await fs.readFile(
+			/*turbopackIgnore: true*/ file(id, kind === "full" ? "png" : "webp"),
+		);
 	} catch {
 		return null;
 	}
@@ -313,21 +331,27 @@ export async function setStatus(
 	id: string,
 	status: "approved" | "pending",
 ): Promise<StoredMeta | null> {
-	if (isBlobEnabled()) {
-		const m = await getMeta(id);
-		if (!m) return null;
-		const next = { ...m, status };
-		try {
-			await put(`autographs/${id}.json`, JSON.stringify(next), {
-				access: "public",
-				addRandomSuffix: false,
-				contentType: "application/json",
-			});
-			blobMetaCache.set(id, next);
-			return next;
-		} catch {
-			return null;
+	if (!isValidId(id)) return null;
+
+	try {
+		const Model = await getAutographModel();
+		const doc = await Model.findOneAndUpdate(
+			{ id },
+			{ $set: { status } },
+			{ new: true, projection: { png: 0, thumb: 0, _id: 0 } },
+		).lean();
+		if (doc) {
+			return {
+				id: doc.id,
+				name: doc.name,
+				createdAt: doc.createdAt,
+				w: doc.w,
+				h: doc.h,
+				status: doc.status as "approved" | "pending",
+			};
 		}
+	} catch {
+		// Fallback to filesystem
 	}
 
 	const m = await getMeta(id);
@@ -340,19 +364,12 @@ export async function setStatus(
 export async function remove(id: string): Promise<boolean> {
 	if (!isValidId(id)) return false;
 
-	if (isBlobEnabled()) {
-		try {
-			const { blobs } = await blobList({ prefix: `autographs/${id}` });
-			const urls = blobs.map((b) => b.url);
-			if (urls.length > 0) {
-				await blobDel(urls);
-				blobMetaCache.delete(id);
-				return true;
-			}
-			return false;
-		} catch {
-			return false;
-		}
+	try {
+		const Model = await getAutographModel();
+		const res = await Model.deleteOne({ id });
+		if (res.deletedCount && res.deletedCount > 0) return true;
+	} catch {
+		// Fallback to filesystem
 	}
 
 	if (!(await getMeta(id))) return false;

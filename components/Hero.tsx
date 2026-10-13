@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
 	motion,
 	useMotionValue,
@@ -11,8 +11,7 @@ import {
 import { ensureGsap } from "@/lib/gsap";
 import { site } from "@/lib/site";
 import { useIntroDone } from "@/hooks/useIntroDone";
-import { shouldUseLite } from "@/lib/device";
-import { ColorPortrait, PORTRAIT_ALT, PORTRAIT_RATIO } from "./ColorPortrait";
+import { PORTRAIT_RATIO } from "./ColorPortrait";
 import { Signature } from "./Signature";
 import { Tools } from "./Tools";
 
@@ -20,9 +19,6 @@ export function Hero() {
 	const root = useRef<HTMLElement>(null);
 	const reduce = useReducedMotion();
 	const introDone = useIntroDone();
-	// Low-power devices get the still portrait instead of the 12 s animation.
-	const [still, setStill] = useState(false);
-	useEffect(() => setStill(shouldUseLite()), []);
 
 	// Parallax: pointer position -> spring -> transforms (Framer owns these transforms only)
 	const mx = useMotionValue(0);
@@ -112,29 +108,26 @@ export function Hero() {
 					</div>
 				</div>
 
-				<div className="relative order-1 mx-auto w-full max-w-md md:order-2">
+				<div className="relative order-1 mx-auto w-full max-w-[320px] xs:max-w-[360px] sm:max-w-md md:order-2">
 					<motion.div
 						style={reduce ? undefined : { x: portraitX, y: portraitY }}
-						className="portrait paper-sheet relative p-4 sm:p-5"
+						className="portrait paper-sheet relative p-3 sm:p-5"
 					>
 						{/* Space is reserved up front; the <img> mounts after the intro so its
 						    self-drawing animation starts when the page is actually visible. */}
 						<div
-							className="relative mx-auto max-w-full"
+							className="relative mx-auto w-full max-w-full"
 							style={{
 								aspectRatio: PORTRAIT_RATIO,
-								height: "min(70svh, 680px)",
+								height: "clamp(420px, 60svh, 680px)",
 							}}
 						>	
-							<img src="/artworks/Radha-ji.jpg" alt="Radha-ji" className="absolute inset-0 h-full w-full object-cover" />
-							<noscript>
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img
-									src="/portrait/portrait-color-final.webp"
-									alt={PORTRAIT_ALT}
-									className="absolute inset-0 h-full w-full object-contain"
-								/>
-							</noscript>
+							{/* eslint-disable-next-line @next/next/no-img-element */}
+							<img
+								src="/artworks/Radha-ji.jpg"
+								alt="Radha-ji"
+								className="absolute inset-0 h-full w-full object-cover"
+							/>
 						</div>
 					</motion.div>
 					<motion.div

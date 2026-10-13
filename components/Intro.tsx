@@ -168,12 +168,16 @@ export function Intro() {
 					Sharpening the pencil…
 				</p>
 				<div
-					className={`intro-portrait relative h-[54vh] max-h-[500px] transition-all duration-300 ${
+					className={`intro-portrait relative transition-all duration-300 ${
 						portrait !== "off"
 							? "opacity-100 shadow-[0_14px_34px_-14px_rgba(25,24,21,0.5)]"
 							: "opacity-0"
 					}`}
-					style={{ aspectRatio: PORTRAIT_RATIO }}
+					style={{
+						aspectRatio: PORTRAIT_RATIO,
+						height: "clamp(360px, 56vh, 520px)",
+						maxWidth: "calc(100vw - 2.5rem)",
+					}}
 				>
 					{portrait !== "off" && (
 						<ColorPortrait
