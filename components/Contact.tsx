@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { site } from "@/lib/site";
+import { apiClient } from "@/lib/api-client";
 
 const ARTWORK_TYPES = [
 	"Realistic portrait",
@@ -76,15 +77,13 @@ export function Contact() {
 		}
 		setStatus("sending");
 		try {
-			const res = await fetch(site.contactEndpoint, {
-				method: "POST",
+			await apiClient.post(site.contactEndpoint, values, {
 				headers: {
 					"Content-Type": "application/json",
 					Accept: "application/json",
 				},
-				body: JSON.stringify(values),
+				cache: false,
 			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			setStatus("success");
 			setValues(EMPTY);
 		} catch {

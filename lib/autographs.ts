@@ -9,6 +9,10 @@ export interface AutographItem {
 	w: number;
 	h: number;
 	status?: "approved" | "pending";
+	/** ImageKit or direct CDN URL for full image */
+	imageUrl?: string;
+	/** ImageKit or direct CDN URL for thumbnail image */
+	thumbUrl?: string;
 }
 
 export interface AutographListResponse {
@@ -28,5 +32,15 @@ export const AUTOGRAPH_ADDED_EVENT = "muskan:autograph-added";
 export const NAME_MAX = 40;
 export const FALLBACK_NAME = "Anonymous";
 
-export const autographImageUrl = (id: string, size: "thumb" | "full"): string =>
-	`/api/autographs/${id}/image?size=${size}`;
+export const autographImageUrl = (
+	id: string,
+	size: "thumb" | "full",
+	item?: Partial<AutographItem> | null,
+): string => {
+	if (item) {
+		if (size === "thumb" && item.thumbUrl) return item.thumbUrl;
+		if (size === "full" && item.imageUrl) return item.imageUrl;
+	}
+	return `/api/autographs/${id}/image?size=${size}`;
+};
+

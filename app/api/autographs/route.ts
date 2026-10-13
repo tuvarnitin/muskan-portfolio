@@ -51,6 +51,8 @@ const toItem = (m: store.StoredMeta, withStatus = false): AutographItem => ({
   createdAt: m.createdAt,
   w: m.w,
   h: m.h,
+  ...(m.imageUrl ? { imageUrl: m.imageUrl } : {}),
+  ...(m.thumbUrl ? { thumbUrl: m.thumbUrl } : {}),
   ...(withStatus ? { status: m.status } : {}),
 });
 
@@ -110,7 +112,7 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
     w,
     h,
-    status: store.moderationOn() ? "pending" : "approved",
+    status: "approved",
   };
 
   try {

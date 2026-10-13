@@ -10,6 +10,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const size = new URL(req.url).searchParams.get("size") === "full" ? "full" : "thumb";
   const meta = await store.getMeta(id); // validates the id format too, so it can't be used for path traversal
   if (!meta || (meta.status !== "approved" && !store.isAdmin(req))) return new NextResponse(null, { status: 404 });
+
+  // If stored in ImageKit, redirect to the CDN URL
+  const cdnUrl = size === "full" ? meta.imageUrl : (meta.thumbUrl || meta.imageUrl);
+  if (cdnUrl) {
+    return NextResponse.redirect(cdnUrl, 307);
+  }
+
   const buf = await store.readImage(id, size);
   if (!buf) return new NextResponse(null, { status: 404 });
   return new NextResponse(new Uint8Array(buf), {

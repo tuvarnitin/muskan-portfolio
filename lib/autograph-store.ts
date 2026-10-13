@@ -4,9 +4,16 @@ import path from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { connectMongoose, AutographModel, type IAutograph } from "./mongoose";
 import type { AutographItem } from "./autographs";
+import {
+	isImageKitConfigured,
+	uploadAutographToImageKit,
+	deleteFromImageKit,
+} from "./imagekit";
 
 export interface StoredMeta extends AutographItem {
 	status: "approved" | "pending";
+	imageKitFileId?: string;
+	imageKitThumbFileId?: string;
 }
 
 const ID_RE = /^[0-9a-z]{9}-[0-9a-f]{12}$/;
@@ -181,6 +188,10 @@ export async function getMeta(id: string): Promise<StoredMeta | null> {
 				w: doc.w,
 				h: doc.h,
 				status: doc.status as "approved" | "pending",
+				imageUrl: doc.imageUrl,
+				thumbUrl: doc.thumbUrl,
+				imageKitFileId: doc.imageKitFileId,
+				imageKitThumbFileId: doc.imageKitThumbFileId,
 			};
 		}
 	} catch {
@@ -201,6 +212,37 @@ export async function create(
 	png: Buffer,
 	thumb: Buffer,
 ): Promise<void> {
+	// If ImageKit is configured, upload images directly to ImageKit CDN
+	if (isImageKitConfigured()) {
+		try {
+			const [fullUpload, thumbUpload] = await Promise.all([
+				uploadAutographToImageKit({
+					file: png,
+					fileName: `${meta.id}.png`,
+					folder: "/autographs",
+					tags: ["autograph", "full"],
+				}),
+				uploadAutographToImageKit({
+					file: thumb,
+					fileName: `${meta.id}-thumb.webp`,
+					folder: "/autographs",
+					tags: ["autograph", "thumb"],
+				}),
+			]);
+
+			if (fullUpload) {
+				meta.imageUrl = fullUpload.url;
+				meta.imageKitFileId = fullUpload.fileId;
+			}
+			if (thumbUpload) {
+				meta.thumbUrl = thumbUpload.url;
+				meta.imageKitThumbFileId = thumbUpload.fileId;
+			}
+		} catch (err) {
+			console.warn("ImageKit upload error, falling back to local/db storage:", err);
+		}
+	}
+
 	try {
 		const Model = await getAutographModel();
 		await Model.create({
@@ -210,6 +252,10 @@ export async function create(
 			w: meta.w,
 			h: meta.h,
 			status: meta.status,
+			imageUrl: meta.imageUrl,
+			thumbUrl: meta.thumbUrl,
+			imageKitFileId: meta.imageKitFileId,
+			imageKitThumbFileId: meta.imageKitThumbFileId,
 			png,
 			thumb,
 		});
@@ -264,6 +310,10 @@ export async function list(opts: {
 			w: d.w,
 			h: d.h,
 			status: d.status as "approved" | "pending",
+			imageUrl: d.imageUrl,
+			thumbUrl: d.thumbUrl,
+			imageKitFileId: d.imageKitFileId,
+			imageKitThumbFileId: d.imageKitThumbFileId,
 		}));
 		const nextCursor =
 			hasMore && items.length > 0 ? items[items.length - 1]!.id : null;
@@ -348,6 +398,10 @@ export async function setStatus(
 				w: doc.w,
 				h: doc.h,
 				status: doc.status as "approved" | "pending",
+				imageUrl: doc.imageUrl,
+				thumbUrl: doc.thumbUrl,
+				imageKitFileId: doc.imageKitFileId,
+				imageKitThumbFileId: doc.imageKitThumbFileId,
 			};
 		}
 	} catch {
@@ -364,6 +418,16 @@ export async function setStatus(
 export async function remove(id: string): Promise<boolean> {
 	if (!isValidId(id)) return false;
 
+	const meta = await getMeta(id);
+
+	// If stored on ImageKit, delete files from ImageKit
+	if (meta?.imageKitFileId) {
+		await deleteFromImageKit(meta.imageKitFileId).catch(() => {});
+	}
+	if (meta?.imageKitThumbFileId) {
+		await deleteFromImageKit(meta.imageKitThumbFileId).catch(() => {});
+	}
+
 	try {
 		const Model = await getAutographModel();
 		const res = await Model.deleteOne({ id });
@@ -372,7 +436,7 @@ export async function remove(id: string): Promise<boolean> {
 		// Fallback to filesystem
 	}
 
-	if (!(await getMeta(id))) return false;
+	if (!meta) return false;
 	await fs.unlink(file(id, "json")).catch(() => {});
 	await fs.unlink(file(id, "png")).catch(() => {});
 	await fs.unlink(file(id, "webp")).catch(() => {});

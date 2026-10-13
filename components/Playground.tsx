@@ -15,10 +15,12 @@ import { useSketchCanvas, type BrushSettings } from "@/hooks/useSketchCanvas";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
 import {
 	AUTOGRAPH_ADDED_EVENT,
+	FALLBACK_NAME,
 	NAME_MAX,
 	type AutographCreateResponse,
 	type AutographItem,
 } from "@/lib/autographs";
+import { apiClient } from "@/lib/api-client";
 import type { ToolKind } from "@/lib/sketch";
 
 const SHADES = [
@@ -97,41 +99,65 @@ export function Playground() {
 		try {
 			const blob = await api.getPngBlob(1.5);
 			if (!blob) throw new Error("render");
+
+			// Instantly create an optimistic preview so user sees their autograph immediately
+			const previewUrl = URL.createObjectURL(blob);
+			const authorName = name.trim() || FALLBACK_NAME;
+			const tempId = `temp-${Date.now()}`;
+			const optimisticItem: AutographItem = {
+				id: tempId,
+				name: authorName,
+				createdAt: new Date().toISOString(),
+				w: 1200,
+				h: Math.round(1200 / 1.6),
+				thumbUrl: previewUrl,
+				imageUrl: previewUrl,
+			};
+
+			// Immediately dispatch event to pin it to the wall
+			window.dispatchEvent(
+				new CustomEvent<AutographItem>(AUTOGRAPH_ADDED_EVENT, {
+					detail: optimisticItem,
+				}),
+			);
+
+			// Smoothly scroll down so user immediately sees their pinned autograph on the wall
+			setTimeout(() => {
+				const wallEl = document.getElementById("autographs");
+				wallEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+			}, 60);
+
 			const form = new FormData();
 			form.set("image", blob, "autograph.png");
 			form.set("name", name);
 			form.set("website", honeypot.current?.value ?? "");
-			const res = await fetch("/api/autographs", {
-				method: "POST",
-				body: form,
-			});
-			const data = (await res.json().catch(() => null)) as
-				| (Partial<AutographCreateResponse> & { message?: string })
-				| null;
-			if (!res.ok) {
-				setStatus({
-					kind: "error",
-					message:
-						data?.message ??
-						"Your autograph couldn't be saved. Please try again.",
-				});
-				return;
-			}
+
+			// Send API call using axios apiClient
+			const res = await apiClient.post<AutographCreateResponse>(
+				"/api/autographs",
+				form,
+			);
+			const data = res.data;
 			const item: AutographItem | undefined = data?.item;
 			const pending = data?.status === "pending";
-			if (item && !pending)
+
+			if (item && !pending) {
+				// Update with real server item (includes ImageKit CDN URLs)
 				window.dispatchEvent(
 					new CustomEvent<AutographItem>(AUTOGRAPH_ADDED_EVENT, {
 						detail: item,
 					}),
 				);
+			}
 			api.clear();
 			setName("");
 			setStatus({ kind: "done", pending });
-		} catch {
+		} catch (err: unknown) {
+			const errorResponse = err as { response?: { data?: { message?: string } } };
 			setStatus({
 				kind: "error",
 				message:
+					errorResponse?.response?.data?.message ??
 					"Couldn't reach the server. Your autograph is still here, so you can try again.",
 			});
 		}

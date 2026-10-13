@@ -52,8 +52,12 @@ export interface IAutograph {
 	w: number;
 	h: number;
 	status: "approved" | "pending";
-	png: Buffer;
-	thumb: Buffer;
+	png?: Buffer;
+	thumb?: Buffer;
+	imageUrl?: string;
+	thumbUrl?: string;
+	imageKitFileId?: string;
+	imageKitThumbFileId?: string;
 }
 
 const AutographSchema = new mongoose.Schema<IAutograph>(
@@ -69,8 +73,12 @@ const AutographSchema = new mongoose.Schema<IAutograph>(
 			default: "approved",
 			index: true,
 		},
-		png: { type: Buffer, required: true },
-		thumb: { type: Buffer, required: true },
+		png: { type: Buffer, required: false },
+		thumb: { type: Buffer, required: false },
+		imageUrl: { type: String, required: false },
+		thumbUrl: { type: String, required: false },
+		imageKitFileId: { type: String, required: false },
+		imageKitThumbFileId: { type: String, required: false },
 	},
 	{
 		timestamps: false,

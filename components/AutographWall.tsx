@@ -8,6 +8,7 @@ import {
 	type AutographItem,
 	type AutographListResponse,
 } from "@/lib/autographs";
+import { apiClient } from "@/lib/api-client";
 
 const PAGE_SIZE = 12;
 
@@ -55,13 +56,13 @@ export function AutographWall() {
 		if (before) setLoadingMore(true);
 		else setState("loading");
 		try {
-			const qs = new URLSearchParams({ limit: String(PAGE_SIZE) });
-			if (before) qs.set("before", before);
-			const res = await fetch(`/api/autographs?${qs.toString()}`, {
-				cache: "no-store",
+			const res = await apiClient.get<AutographListResponse>("/api/autographs", {
+				params: {
+					limit: PAGE_SIZE,
+					...(before ? { before } : {}),
+				},
 			});
-			if (!res.ok) throw new Error(String(res.status));
-			const data = (await res.json()) as AutographListResponse;
+			const data = res.data;
 			setItems((prev) => merge(prev, data.items));
 			setCursor(data.nextCursor);
 			setState("ready");
@@ -103,12 +104,41 @@ export function AutographWall() {
 		const onAdded = (e: Event) => {
 			const item = (e as CustomEvent<AutographItem>).detail;
 			if (!item?.id) return;
-			setItems((prev) => merge(prev, [item]));
+
+			// If the wall hasn't loaded other items yet, kick off loading in the background
+			if (!started.current) {
+				started.current = true;
+				void load();
+			}
+			setState("ready");
+
+			setItems((prev) => {
+				// If server item arrived, replace matching temporary optimistic item
+				const filtered = item.id.startsWith("temp-")
+					? prev
+					: prev.filter(
+							(x) =>
+								!x.id.startsWith("temp-") ||
+								(x.name !== item.name && x.id !== item.id),
+						);
+				return merge(filtered, [item]);
+			});
 			setFresh((prev) => new Set(prev).add(item.id));
+
+			// Instantly scroll smoothly to the newly pinned autograph so the user sees it immediately
+			setTimeout(() => {
+				const card = document.getElementById(`autograph-${item.id}`);
+				if (card) {
+					card.scrollIntoView({ behavior: "smooth", block: "center" });
+				} else {
+					const wall = document.getElementById("autographs");
+					wall?.scrollIntoView({ behavior: "smooth", block: "start" });
+				}
+			}, 80);
 		};
 		window.addEventListener(AUTOGRAPH_ADDED_EVENT, onAdded);
 		return () => window.removeEventListener(AUTOGRAPH_ADDED_EVENT, onAdded);
-	}, []);
+	}, [load]);
 
 	return (
 		<section
@@ -196,7 +226,12 @@ export function AutographWall() {
 								{items.map((it) => (
 									<li
 										key={it.id}
-										className="autograph-in"
+										id={`autograph-${it.id}`}
+										className={`autograph-in transition-all duration-500 ${
+											fresh.has(it.id)
+												? "ring-2 ring-gold/90 ring-offset-4 ring-offset-[#FAF7F0] rounded-sm"
+												: ""
+										}`}
 										style={{ transform: `rotate(${tiltFor(it.id)}deg)` }}
 									>
 										<button
@@ -209,12 +244,12 @@ export function AutographWall() {
 												className="absolute left-1/2 top-1.5 h-3 w-3 -translate-x-1/2 rounded-full bg-gold shadow-[0_1px_2px_rgba(25,24,21,.45)]"
 											/>
 											{fresh.has(it.id) && (
-												<span className="hand absolute right-3 top-2 rotate-6 text-lg text-brown">
+												<span className="hand absolute right-3 top-2 rotate-6 text-lg text-brown font-medium animate-pulse">
 													just signed
 												</span>
 											)}
 											<img
-												src={autographImageUrl(it.id, "thumb")}
+												src={autographImageUrl(it.id, "thumb", it)}
 												alt={`Autograph by ${it.name}`}
 												width={480}
 												height={Math.round((480 * it.h) / it.w)}
@@ -323,7 +358,7 @@ function Viewer({
 					/>
 				</button>
 				<img
-					src={autographImageUrl(item.id, "full")}
+					src={autographImageUrl(item.id, "full", item)}
 					alt={`Autograph by ${item.name}`}
 					width={item.w}
 					height={item.h}
