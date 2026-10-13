@@ -136,7 +136,7 @@ export async function GET(req: Request) {
   if (wantPending && !store.isAdmin(req)) return err(401, "unauthorized", "Admin token required.");
 
   try {
-    const { items, nextCursor } = await store.list({ status: wantPending ? "pending" : "approved", before, limit });
+    const { items, nextCursor } = await store.list({ status: "approved", before, limit });
     const body: AutographListResponse = { items: items.map((m) => toItem(m, wantPending)), nextCursor };
     return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch {
