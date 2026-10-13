@@ -112,7 +112,7 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
     w,
     h,
-    status: "approved",
+    status: "pending",
   };
 
   try {
