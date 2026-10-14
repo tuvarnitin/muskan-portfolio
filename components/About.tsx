@@ -60,7 +60,7 @@ export function About() {
 								/>
 							)}
           </div>
-          <p className="hand mt-2 text-center text-lg text-pencil">self-portrait (placeholder)</p>
+          <p className="hand mt-2 text-center text-lg text-pencil">Self-portrait</p>
         </div>
 
         <div ref={notesRef}>
