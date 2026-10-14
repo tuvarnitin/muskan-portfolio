@@ -49,7 +49,10 @@ export function About() {
         className="paper-sheet mx-auto grid max-w-6xl gap-10 p-8 md:grid-cols-2 md:p-14"
       >
         <div className="relative">
-          <div ref={portraitRef}>
+          <div 
+			  ref={portraitRef}
+			  className="relative mx-auto aspect-[884/1536] w-full max-w-[320px] md:static md:aspect-auto md:max-w-none"
+			  >
            {introDone && (
 								<ColorPortrait
 									mode={still ? "still" : "hero"}
